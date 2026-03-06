@@ -234,6 +234,82 @@ class FuzzyCMeans:
         return self._update_memberships(X, self.centroids)
 
 
+# ── Cluster Validity & K-Selection ────────────────────────────────────────────
+
+def partition_coefficient(U: np.ndarray) -> float:
+    """PC: Higher is better (less fuziness globally)."""
+    return float(np.mean(np.sum(U ** 2, axis=1)))
+
+
+def partition_entropy(U: np.ndarray) -> float:
+    """PE: Lower is better (less uncertainty globally)."""
+    U_safe = np.clip(U, 1e-10, 1.0)
+    return float(-np.mean(np.sum(U * np.log(U_safe), axis=1)))
+
+
+def xie_beni(X: np.ndarray, U: np.ndarray, centroids: np.ndarray, m: float) -> float:
+    """
+    Xie-Beni (XB) Index: Lower is better.
+    Ratio of total fuzzy variance to minimum cluster separation.
+    Penalizes both high variance (loose clusters) and low separation (close centroids).
+    """
+    # 1. Numerator: Fuzzy compactness
+    Um = U ** m
+    dists_sq = np.array([np.sum((X - c)**2, axis=1) for c in centroids]).T
+    numerator = np.sum(Um * dists_sq)
+
+    # 2. Denominator: Minimum separation between centroids
+    K = len(centroids)
+    min_dist_sq = np.inf
+    for i in range(K):
+        for j in range(i + 1, K):
+            d = np.sum((centroids[i] - centroids[j]) ** 2)
+            if d < min_dist_sq:
+                min_dist_sq = d
+                
+    if min_dist_sq == 0:
+        return float('inf')
+
+    N = len(X)
+    denominator = N * min_dist_sq
+
+    return float(numerator / denominator)
+
+
+def select_best_k(
+    X: np.ndarray, 
+    k_min: int, 
+    k_max: int, 
+    m: float
+) -> tuple[FuzzyCMeans, int]:
+    """
+    Scan K in [k_min, k_max].
+    Returns the FCM model that minimised the Xie-Beni index.
+    """
+    log.info("Scanning K from %d to %d...", k_min, k_max)
+    best_xb = float('inf')
+    best_model = None
+    best_k = k_min
+
+    # Track metrics for logging
+    for k in range(k_min, k_max + 1):
+        fcm = FuzzyCMeans(n_clusters=k, m=m)
+        fcm.fit(X)
+        
+        xb = xie_beni(X, fcm.U, fcm.centroids, m)
+        pc = partition_coefficient(fcm.U)
+        
+        log.info("  K=%2d | XB=%.3f | PC=%.3f", k, xb, pc)
+        
+        if xb < best_xb:
+            best_xb = xb
+            best_model = fcm
+            best_k = k
+
+    log.info("Best K selected: %d (XB=%.3f)", best_k, best_xb)
+    return best_model, best_k
+
+
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 def main() -> None:
