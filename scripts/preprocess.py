@@ -162,18 +162,80 @@ def _step8_is_long_enough(text: str, min_tokens: int = 50) -> bool:
     return len(text.split()) >= min_tokens
 
 
+_RE_PGP_BEGIN = re.compile(r"-----BEGIN PGP", re.IGNORECASE)
+_RE_PGP_SIGNED = re.compile(r"-----BEGIN PGP SIGNED MESSAGE-----", re.IGNORECASE)
+
+
+def _step9_strip_pgp(text: str) -> str:
+    """
+    Step 9 — Strip PGP blocks entirely.
+
+    Two cases handled:
+    a) Signed messages: strip the header block between
+       '-----BEGIN PGP SIGNED MESSAGE-----' and the first blank line after it,
+       then strip from '-----BEGIN PGP SIGNATURE-----' onward.
+    b) Encrypted / standalone blocks: truncate from '-----BEGIN PGP' onward.
+
+    PGP base64 armour tokens ('mQGiBD...') are semantically meaningless and
+    would pull FCM centroids in a random direction if embedded.
+    """
+    # Case a: PGP signed message wrapper
+    # Strip the signed-message preamble ("Hash: SHA1" etc.) up to first blank line
+    if _RE_PGP_SIGNED.search(text):
+        # Remove the BEGIN PGP SIGNED MESSAGE line + headers up to blank line
+        lines = text.splitlines()
+        in_pgp_header = False
+        cleaned_lines = []
+        skip_until_blank = False
+        for ln in lines:
+            if _RE_PGP_SIGNED.match(ln.strip()):
+                skip_until_blank = True
+                continue
+            if skip_until_blank:
+                if ln.strip() == "":
+                    skip_until_blank = False  # blank line = end of PGP header
+                continue
+            cleaned_lines.append(ln)
+        text = "\n".join(cleaned_lines)
+
+    # Case b: Truncate everything from -----BEGIN PGP onward
+    # (covers BEGIN PGP SIGNATURE, BEGIN PGP MESSAGE, etc.)
+    match = _RE_PGP_BEGIN.search(text)
+    if match:
+        text = text[: match.start()]
+
+    return text
+
+
+_RE_TRAILING_NON_ASCII = re.compile(r"[^\x00-\x7F]+$")
+
+
+def _step10_strip_trailing_non_ascii(text: str) -> str:
+    """
+    Step 10 — Strip non-ASCII characters from the tail of the document.
+
+    The latin-1 fallback decoder can leave artefacts like 'ÿ' at the end
+    of some files. These are encoding noise, not semantic content.
+    Applies only to the tail (right-strip) to avoid touching legitimate
+    inline Unicode that may appear mid-text.
+    """
+    return _RE_TRAILING_NON_ASCII.sub("", text).rstrip()
+
+
 def clean_text(raw_text: str) -> str | None:
     """
-    Apply all 8 cleaning steps in order.
+    Apply all 10 cleaning steps in order.
     Returns cleaned text, or None if the document should be dropped.
     """
     text = _step1_strip_header_block(raw_text)
     text = _step2_strip_residual_headers(text)
     text = _step3_strip_quotes(text)
     text = _step4_strip_signature(text)
+    text = _step9_strip_pgp(text)                    # before URL/email subs
     text = _step5_replace_urls(text)
     text = _step6_replace_emails(text)
     text = _step7_normalise_whitespace(text)
+    text = _step10_strip_trailing_non_ascii(text)    # after whitespace norm
     if not _step8_is_long_enough(text):
         return None
     return text
