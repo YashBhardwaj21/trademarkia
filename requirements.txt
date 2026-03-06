@@ -1,0 +1,29 @@
+# ── Core ML ───────────────────────────────────────────────────────────────────
+sentence-transformers==2.7.0      # embedding model (all-MiniLM-L6-v2)
+umap-learn==0.5.6                 # dimensionality reduction before FCM
+numpy==1.26.4                     # ALL numerical computation (FCM, index, cache)
+joblib==1.4.2                     # saving/loading UMAP model
+
+# ── API & Serving ──────────────────────────────────────────────────────────────
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+pydantic==2.7.1
+
+# ── Data & Analysis ────────────────────────────────────────────────────────────
+scikit-learn==1.4.2               # ONLY for: dataset loader + TF-IDF analysis in notebooks
+pandas==2.2.2
+matplotlib==3.9.0
+seaborn==0.13.2
+tqdm==4.66.4
+
+# ── Testing ────────────────────────────────────────────────────────────────────
+httpx==0.27.0                     # async test client for FastAPI
+pytest==8.2.1
+pytest-asyncio==0.23.7
+
+# ── Explicitly EXCLUDED (prohibited by problem statement) ──────────────────────
+# skfuzzy   — no off-the-shelf FCM
+# faiss     — no vector database library
+# chromadb  — no vector database library
+# redis     — no caching middleware
+# memcached — no caching middleware

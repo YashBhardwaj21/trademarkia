@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  semantic-search:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: semantic-search:latest
+    container_name: semantic-search-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount local data/ into the container at /app/data
+      # This means: run scripts/ locally first, THEN start the container.
+      # The container never needs to replicate the embedding step.
+      - ./data:/app/data:ro # read-only — service never writes to data/
+    environment:
+      # All three cache parameters are configurable without rebuilding the image.
+      # θ=0.90 is the recommended default (see threshold_study.ipynb for analysis).
+      - CACHE_THRESHOLD=0.90
+      - CACHE_MAX_SIZE=1000
+      - CACHE_TTL=3600 # seconds; 1 hour
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8000/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s # model loading takes ~20-30s on cold start

@@ -1,0 +1,181 @@
+# Semantic Search System
+## 20 Newsgroups · Fuzzy Clustering · Semantic Cache · FastAPI
+
+A lightweight semantic search system built from first principles over the [20 Newsgroups dataset](https://archive.ics.uci.edu/dataset/113/twenty+newsgroups).
+
+**Key design choices** (see `DESIGN.md` for full rationale):
+- `all-MiniLM-L6-v2` embeddings → 384-dim dense vectors, persisted as NumPy mmap
+- Pure-NumPy Fuzzy C-Means (FCM) — no `skfuzzy`; K chosen by Xie-Beni + Partition Coefficient
+- Hand-engineered semantic cache — no Redis; cluster-filtered lookup, LRU eviction, TTL sweep
+- FastAPI with lifespan state management; single `uvicorn` startup command
+
+---
+
+## Quick Start
+
+### 1. Set up the environment
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File setup_venv.ps1
+.venv\Scripts\Activate.ps1
+```
+
+```bash
+# Linux / macOS
+bash setup_venv.sh
+source .venv/bin/activate
+```
+
+### 2. Build the data artefacts (run in order)
+
+```bash
+# Step 1 — clean and deduplicate the corpus (~2 min)
+python scripts/preprocess.py
+
+# Step 2 — embed with all-MiniLM-L6-v2 and build flat vector index (~3-5 min on CPU)
+python scripts/embed_and_index.py
+
+# Step 3 — UMAP reduction + Fuzzy C-Means training (~10-15 min on CPU)
+python scripts/cluster.py
+```
+
+Each script logs its progress and final artefact paths to stdout.
+
+### 3. Start the API
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+The service is live at **http://localhost:8000**. Interactive docs: **http://localhost:8000/docs**
+
+---
+
+## API Reference
+
+### `POST /query`
+
+Semantic search with cache-first lookup.
+
+```bash
+curl -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "what programming languages are used for scientific computing?"}'
+```
+
+**Response (cache miss):**
+```json
+{
+  "query": "what programming languages are used for scientific computing?",
+  "cache_hit": false,
+  "matched_query": null,
+  "similarity_score": null,
+  "result": [
+    {"doc_id": "doc_04821", "score": 0.913, "text_snippet": "...", "category": "sci.crypt"}
+  ],
+  "dominant_cluster": 7
+}
+```
+
+**Response (cache hit — same query or paraphrase):**
+```json
+{
+  "query": "best languages for scientific programming?",
+  "cache_hit": true,
+  "matched_query": "what programming languages are used for scientific computing?",
+  "similarity_score": 0.923,
+  "result": [...],
+  "dominant_cluster": 7
+}
+```
+
+### `GET /cache/stats`
+
+```bash
+curl http://localhost:8000/cache/stats
+```
+
+```json
+{"total_entries": 42, "hit_count": 17, "miss_count": 25, "hit_rate": 0.405}
+```
+
+### `DELETE /cache`
+
+Flush all cache entries and reset counters.
+
+```bash
+curl -X DELETE http://localhost:8000/cache
+# → 204 No Content
+```
+
+### `GET /health`
+
+Liveness probe for load balancers.
+
+```bash
+curl http://localhost:8000/health
+```
+
+---
+
+## Docker (Bonus)
+
+Populate `data/` first (see step 2 above), then:
+
+```bash
+# Build and start
+docker compose up --build
+
+# Or run standalone
+docker build -t semantic-search .
+docker run -p 8000:8000 -v $(pwd)/data:/app/data semantic-search
+```
+
+---
+
+## Project Structure
+
+```
+trademarkia/
+├── app/
+│   ├── main.py          # FastAPI app, lifespan, endpoints
+│   ├── embedder.py      # sentence-transformer wrapper
+│   ├── vector_index.py  # custom NumPy flat index
+│   ├── clustering.py    # FCM runtime inference (384-dim centroids)
+│   └── cache.py         # semantic cache (LRU + TTL + cluster filtering)
+├── scripts/
+│   ├── preprocess.py    # data cleaning pipeline
+│   ├── embed_and_index.py  # embedding + index build
+│   └── cluster.py       # UMAP + FCM training
+├── notebooks/
+│   ├── cluster_analysis.ipynb   # cluster quality analysis
+│   └── threshold_study.ipynb    # θ threshold exploration
+├── data/                # gitignored; regenerate via scripts/
+├── DESIGN.md            # engineering rationale for all major decisions
+├── Dockerfile
+├── docker-compose.yml
+├── requirements.txt
+├── setup_venv.sh        # Linux/macOS
+└── setup_venv.ps1       # Windows PowerShell
+```
+
+## Environment Variables
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `CACHE_THRESHOLD` | `0.90` | Cosine similarity threshold θ for cache hits |
+| `CACHE_MAX_SIZE` | `1000` | Max number of entries before LRU eviction |
+| `CACHE_TTL` | `3600` | Entry time-to-live in seconds |
+
+## Tuning the Cache Threshold
+
+θ controls the similarity threshold for cache hits. See `notebooks/threshold_study.ipynb` for a detailed analysis of each value:
+
+| θ | Behaviour |
+|---|-----------|
+| 0.80 | Very permissive — catches distant paraphrases, risk of false positives |
+| 0.85 | Permissive — good recall of paraphrases |
+| **0.90** | **Recommended default — balanced precision/recall** |
+| 0.95 | Conservative — near-exact match only |
+| 0.99 | Cache barely fires; functionally a keyword cache |
