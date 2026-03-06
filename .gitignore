@@ -4,8 +4,15 @@ venv/
 env/
 
 # Data directory — large binary files; not committed
-# Run scripts/ to regenerate after cloning
 data/raw/
+data/full/*.npy
+data/full/*.pkl
+data/mini/*.npy
+data/mini/*.pkl
+
+# clean_docs.json is ~23 MB — regenerate with: python scripts/preprocess.py
+data/full/clean_docs.json
+data/mini/clean_docs.json
 
 # Python bytecode
 __pycache__/
