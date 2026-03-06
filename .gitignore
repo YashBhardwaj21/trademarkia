@@ -5,7 +5,7 @@ env/
 
 # Data directory — large binary files; not committed
 # Run scripts/ to regenerate after cloning
-data/
+data/raw/
 
 # Python bytecode
 __pycache__/
