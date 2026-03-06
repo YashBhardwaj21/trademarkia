@@ -310,6 +310,41 @@ def select_best_k(
     return best_model, best_k
 
 
+# ── Post-processing & Artefacts ───────────────────────────────────────────────
+
+def compute_384_centroids(
+    embeddings_384: np.ndarray, 
+    U: np.ndarray
+) -> np.ndarray:
+    """
+    Map clusters back to the original 384-dimensional semantic space.
+    
+    1. Harden the fuzzy assignments (argmax U).
+    2. Compute the mean of the 384-dimensional vectors assigned to each cluster.
+
+    This enables sub-millisecond clustering at query time using only cosine 
+    similarity against the 384D centroids, skipping the expensive UMAP transform entirely.
+    """
+    log.info("Computing exact 384-dim centroids for query-time routing...")
+    K = U.shape[1]
+    centroids_384 = np.zeros((K, embeddings_384.shape[1]), dtype=np.float32)
+    
+    # Crisp assignment
+    labels = np.argmax(U, axis=1)
+
+    for k in range(K):
+        mask = (labels == k)
+        if np.any(mask):
+            cluster_points = embeddings_384[mask]
+            centroids_384[k] = cluster_points.mean(axis=0)
+            
+    # L2 normalize them so we can use dot product for cosine similarity later
+    norms = np.linalg.norm(centroids_384, axis=1, keepdims=True)
+    centroids_384 = centroids_384 / np.maximum(norms, 1e-10)
+    
+    return centroids_384
+
+
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 def main() -> None:
@@ -327,7 +362,31 @@ def main() -> None:
 
     # Sub-phase 3a: UMAP
     reduced_emb, umap_model = run_umap(embeddings, args.umap_dim)
-    log.info("Sub-phase 3a complete — UMAP ready.")
+    
+    # Sub-phase 3b & 3c: K-Selection and FCM Training
+    best_fcm, best_k = select_best_k(reduced_emb, args.k_min, args.k_max, args.m)
+
+    # Sub-phase 3d: Map to 384-D & Save Artefacts
+    centroids_384 = compute_384_centroids(embeddings, best_fcm.U)
+
+    # 1. Save UMAP model (optional for query routing, but good to have)
+    umap_path = data_dir / "umap_model.pkl"
+    joblib.dump(umap_model, umap_path)
+    
+    # 2. Save 384D Centroids (CRITICAL for fast query routing)
+    cent_path = data_dir / "centroids_384.npy"
+    np.save(cent_path, centroids_384)
+    
+    # 3. Save memberships
+    u_path = data_dir / "fcm_U.npy"
+    np.save(u_path, best_fcm.U)
+
+    log.info("Artefacts saved to %s:", data_dir)
+    log.info("  - %s (%d MB)", umap_path.name, umap_path.stat().st_size // 1_048_576)
+    log.info("  - %s (%d KB)", cent_path.name, cent_path.stat().st_size // 1024)
+    log.info("  - %s (%d MB)", u_path.name, u_path.stat().st_size // 1_048_576)
+
+    log.info("Phase 3 complete. ✓")
 
 
 if __name__ == "__main__":
