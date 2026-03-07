@@ -1,12 +1,8 @@
 """
 app/main.py
-─────────────────────────────────────────────────────────────────────────────
-Phase 5 — FastAPI Service
 
-Sub-phase 5a: Setup, Pydantic models, and lifespan event.
-
-Imports needed:
-    pip install fastapi==0.111.0 uvicorn[standard]==0.29.0 pydantic==2.7.1
+FastAPI service for Semantic Search. Provides endpoints for query embedding, 
+cluster routing, cache retrieval, and exact vector search.
 """
 
 import asyncio
@@ -147,14 +143,12 @@ app = FastAPI(title="Semantic Search API", lifespan=lifespan)
 @app.post("/query", response_model=QueryResponse)
 async def semantic_search(req: QueryRequest):
     """
-    Core semantic search pipeline:
-    1. Embed query (L2-normalised 384D vector)
-    2. Route query to fuzzy clusters (sub-millisecond)
-    3. Check semantic cache
-       - If HIT: return cached results immediately
-       - If MISS:
-    4. Exact k-NN similarity search on FlatVectorIndex
-    5. Reconstruct payload with text snippets and save to cache
+    Semantic search pipeline:
+    1. Embed query (L2-normalized 384D vector).
+    2. Route query to fuzzy clusters.
+    3. Check semantic cache.
+    4. Exact k-NN similarity search on FlatVectorIndex if cache miss.
+    5. Reconstruct payload and save to cache.
     """
     if not req.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty.")

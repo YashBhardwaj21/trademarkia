@@ -56,6 +56,25 @@ DATA_DIR="data/full" uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 The service is live at **http://localhost:8000**. Interactive docs: **http://localhost:8000/docs**
 
+### 4. Test the API
+
+Open a new terminal and send your first semantic query:
+
+```powershell
+# Windows (PowerShell)
+Invoke-RestMethod -Uri "http://localhost:8000/query" `
+  -Method Post `
+  -Body '{"query": "what programming languages are best for windows?", "top_k": 3}' `
+  -ContentType "application/json" | ConvertTo-Json -Depth 10
+```
+
+```bash
+# Linux / macOS
+curl -s -X POST http://localhost:8000/query \
+  -H "Content-Type: application/json" \
+  -d '{"query": "what programming languages are best for windows?", "top_k": 3}' | python -m json.tool
+```
+
 ---
 
 ## API Reference
@@ -174,14 +193,30 @@ trademarkia/
 | `CACHE_MAX_SIZE` | `1000` | Max number of entries before LRU eviction |
 | `CACHE_TTL` | `3600` | Entry time-to-live in seconds |
 
-## Tuning the Cache Threshold
+## Semantic Cache Similarity Mechanics
 
-θ controls the similarity threshold for cache hits. See `notebooks/threshold_study.ipynb` for a detailed analysis of each value:
+The semantic cache bypasses traditional string-matching limitations by computing the instantaneous cosine similarity ($\theta$) between an incoming query vector and stored cache keys.
 
-| θ | Behaviour |
+By default, the system enforces a strict **`CACHE_THRESHOLD` of `0.90`**.
+
+### Why do some paraphrased queries miss?
+
+If a user asks:
+1. *"are background checks required for buying firearms at gun shows?"*
+2. *"do I need to pass a background check to purchase a weapon at a gun show?"*
+
+While human intent is identical, the underlying mathematical representation diverges due to vocabulary substitution (e.g., "required" → "need", "buying" → "purchase", "firearms" → "weapon"). This divergence can drop the cosine similarity metric to ~`0.85` - `0.88`.
+
+Because `0.88` $< \theta_{0.90}$, the cache conservatively registers a **`cache_hit: false`** to prevent catastrophic false-positive collisions (e.g. confusing "What is a gun?" with "Where is the gun?"). 
+
+### Tuning the Threshold Tension
+
+Adjusting `CACHE_THRESHOLD` is a deliberate engineering tradeoff between cache hit-rate and exactitude. See `notebooks/threshold_study.md` for a comprehensive empirical breakdown.
+
+| $\theta$ | System Behaviour under Threshold |
 |---|-----------|
-| 0.80 | Very permissive — catches distant paraphrases, risk of false positives |
-| 0.85 | Permissive — good recall of paraphrases |
-| **0.90** | **Recommended default — balanced precision/recall** |
-| 0.95 | Conservative — near-exact match only |
-| 0.99 | Cache barely fires; functionally a keyword cache |
+| **`0.80`** | **Permissive.** Aggressively catches structural paraphrases ("purchase a weapon" hits on "buying firearms"). High risk of false-positive semantic collisions. |
+| **`0.85`** | **Moderate.** Excellent recall of standard grammatical paraphrases. |
+| **`0.90`** | **Strict (Default).** Balances vocabulary variance while safely protecting against logical negation or structural flips. |
+| **`0.95`** | **Conservative.** Requires near-identical vocabulary construction to hit. |
+| **`0.99`** | **Degenerate.** Functionally degrades the semantic cache into a traditional keyword-match cache. |

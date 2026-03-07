@@ -1,16 +1,11 @@
 """
 scripts/cluster.py
-─────────────────────────────────────────────────────────────────────────────
-Phase 3 — UMAP Reduction & Fuzzy C-Means Clustering
 
-Sub-phase 3a: Script skeleton, Argparse, and UMAP reduction.
+Performs UMAP dimensionality reduction followed by pure-NumPy Fuzzy C-Means (FCM) clustering.
+Maps resulting clusters back to the original 384-dimensional space to compute centroids for query routing.
 
-Third-party imports needed:
-    pip install umap-learn==0.5.6 numpy>=2.0,<2.3 joblib==1.4.2
-
-Usage
------
-python scripts/cluster.py --data_dir data/mini --k_min 5 --k_max 20
+Usage:
+    python scripts/cluster.py --data_dir data/full
 """
 
 import argparse
@@ -31,7 +26,7 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
-# ── Argparse ──────────────────────────────────────────────────────────────────
+# Argparse
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -61,7 +56,7 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-# ── UMAP reduction ────────────────────────────────────────────────────────────
+# UMAP reduction
 
 def run_umap(embeddings: np.ndarray, n_components: int) -> tuple[np.ndarray, umap.UMAP]:
     """
@@ -88,7 +83,7 @@ def run_umap(embeddings: np.ndarray, n_components: int) -> tuple[np.ndarray, uma
     return reduced, reducer
 
 
-# ── Fuzzy C-Means (pure NumPy) ────────────────────────────────────────────────
+# Fuzzy C-Means (pure NumPy)
 
 class FuzzyCMeans:
     """
@@ -234,7 +229,7 @@ class FuzzyCMeans:
         return self._update_memberships(X, self.centroids)
 
 
-# ── Cluster Validity & K-Selection ────────────────────────────────────────────
+# Cluster Validity & K-Selection
 
 def partition_coefficient(U: np.ndarray) -> float:
     """PC: Higher is better (less fuziness globally)."""
@@ -310,7 +305,7 @@ def select_best_k(
     return best_model, best_k
 
 
-# ── Post-processing & Artefacts ───────────────────────────────────────────────
+# Post-processing & Artefacts
 
 def compute_384_centroids(
     embeddings_384: np.ndarray, 
@@ -345,7 +340,7 @@ def compute_384_centroids(
     return centroids_384
 
 
-# ── Entry point ───────────────────────────────────────────────────────────────
+# Entry point
 
 def main() -> None:
     args = parse_args()

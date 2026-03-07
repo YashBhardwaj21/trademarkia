@@ -1,3 +1,10 @@
+"""
+scripts/generate_analysis.py
+
+Generates a markdown report of Fuzzy C-Means clusters, 
+highlighting dominant themes and boundary cases for semantic search evaluation.
+"""
+
 import json
 import logging
 from collections import defaultdict

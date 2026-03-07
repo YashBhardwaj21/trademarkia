@@ -1,13 +1,8 @@
 """
 app/clustering.py
-─────────────────────────────────────────────────────────────────────────────
-Runtime cluster-membership inference.
 
-Uses 384-dim centroids (NOT UMAP.transform) so query latency is < 1 ms.
-See DESIGN.md §7 for the rationale.
-
-Third-party imports needed:
-    pip install numpy==1.26.4 joblib==1.4.2
+Runtime cluster-membership inference using pre-trained FCM centroids.
+Assigns query embeddings to fuzzy clusters directly in the embedding space.
 """
 
 import json

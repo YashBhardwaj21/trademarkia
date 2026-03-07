@@ -1,12 +1,8 @@
 """
 app/embedder.py
-─────────────────────────────────────────────────────────────────────────────
-Phase 2 — Sentence-transformer wrapper
 
-Sub-phase 2a: Class skeleton + __init__
-
-Third-party imports needed (install before running, not before writing):
-    pip install sentence-transformers==2.7.0 numpy==1.26.4
+Sentence-transformer wrapper for efficient query vector generation.
+Returns L2-normalized vectors.
 """
 
 import logging

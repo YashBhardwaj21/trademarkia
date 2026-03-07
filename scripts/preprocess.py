@@ -1,18 +1,11 @@
 """
 scripts/preprocess.py
-Phase 1 — Data Cleaning Pipeline
 
-Sub-phase 1d: SHA-256 dedup + clean_docs.json output + final stats
-  - SHA-256 of first 300 chars to detect cross-posted duplicates
-  - Assign sequential doc IDs (doc_00001, doc_00002, …)
-  - Write clean_docs.json to --data_dir
-  - Log full per-step removal stats
-
-No third-party imports. Stdlib only.
+Data cleaning pipeline for the 20 Newsgroups corpus.
+Handles deduplication, assigning sequential IDs, and basic text normalization.
 
 Usage:
     python scripts/preprocess.py --raw_dir data/raw/20_newsgroups --data_dir data/full
-    python scripts/preprocess.py --raw_dir data/raw/mini_newsgroups --data_dir data/mini
 """
 
 import argparse
@@ -24,7 +17,7 @@ import sys
 from pathlib import Path
 
 
-# ── Logging ────────────────────────────────────────────────────────────────────
+# Logging
 
 logging.basicConfig(
     level=logging.INFO,
@@ -35,7 +28,7 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
-# ── Argparse ───────────────────────────────────────────────────────────────────
+# Argparse
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -54,7 +47,7 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-# ── Sub-phase 1b: Raw file loader ─────────────────────────────────────────────
+# Raw file loader
 
 def read_raw_post(filepath: Path) -> str:
     """Read a single raw post file. Falls back to latin-1 on UTF-8 decode error."""
@@ -97,7 +90,7 @@ def load_raw_corpus(raw_dir: Path) -> list[dict]:
     return corpus
 
 
-# ── Sub-phase 1c: Cleaning pipeline ──────────────────────────────────────────
+# Cleaning pipeline
 
 # Compiled once at module level for performance
 _RE_RESIDUAL_HEADER = re.compile(
@@ -241,7 +234,7 @@ def clean_text(raw_text: str) -> str | None:
     return text
 
 
-# ── Sub-phase 1d: Deduplication + JSON output ────────────────────────────────
+# Deduplication + JSON output
 
 def _sha256_key(text: str) -> str:
     """SHA-256 of first 300 chars — fast dedup key for cross-posted messages."""
@@ -318,7 +311,7 @@ def log_stats(stats: dict) -> None:
     log.info("─" * 55)
 
 
-# ── Entry point ────────────────────────────────────────────────────────────────
+# Entry point
 
 def main() -> None:
     args = parse_args()

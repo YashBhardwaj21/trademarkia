@@ -1,24 +1,11 @@
 """
 scripts/embed_and_index.py
-─────────────────────────────────────────────────────────────────────────────
-Phase 2 — Embedding + Vector Index Build
 
-Sub-phase 2d: Embedding Execution
-  - Use app.embedder.Embedder to encode documents.
-  - Save embeddings.npy
-  - Save metadata.json (id + category)
+Embeds cleaned documents using a sentence-transformer model and builds a
+NumPy-backed flat vector index.
 
-Reads:   <data_dir>/clean_docs.json
-Writes:  <data_dir>/embeddings.npy   — (N, 384) float32, L2-normalised
-         <data_dir>/metadata.json    — list of {id, category} in index order
-
-Third-party imports needed:
-    pip install sentence-transformers==2.7.0 numpy>=2.0,<2.3 tqdm==4.66.4
-
-Usage
------
-python scripts/embed_and_index.py --data_dir data/full
-python scripts/embed_and_index.py --data_dir data/mini
+Usage:
+    python scripts/embed_and_index.py --data_dir data/full
 """
 
 import argparse
@@ -45,7 +32,7 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 
-# ── Argparse ──────────────────────────────────────────────────────────────────
+# Argparse
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -70,7 +57,7 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
-# ── Data loading ──────────────────────────────────────────────────────────────
+# Data loading
 
 def load_clean_docs(data_dir: Path) -> list[dict]:
     path = data_dir / "clean_docs.json"
@@ -85,7 +72,7 @@ def load_clean_docs(data_dir: Path) -> list[dict]:
     return docs
 
 
-# ── Embedding ─────────────────────────────────────────────────────────────────
+# Embedding
 
 def embed_texts(
     texts: list[str],
@@ -106,7 +93,7 @@ def embed_texts(
     return embeddings
 
 
-# ── Save artefacts ────────────────────────────────────────────────────────────
+# Save artefacts
 
 def save_embeddings(embeddings: np.ndarray, data_dir: Path) -> None:
     path = data_dir / "embeddings.npy"
@@ -127,7 +114,7 @@ def save_metadata(docs: list[dict], data_dir: Path) -> None:
     log.info("Saved metadata: %s  (%d entries)", path, len(meta))
 
 
-# ── Entry point ───────────────────────────────────────────────────────────────
+# Entry point
 
 def main() -> None:
     args = parse_args()

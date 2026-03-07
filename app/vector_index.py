@@ -1,15 +1,8 @@
 """
 app/vector_index.py
-─────────────────────────────────────────────────────────────────────────────
+
 Custom flat vector index backed by NumPy memory-mapped arrays.
-
-No FAISS. No HNSW. Pure NumPy dot-product search.
-
-At N=18,000 and d=384 this completes in ~5–15 ms per query on CPU —
-well within acceptable latency.  HNSW is only warranted at N > 1,000,000.
-
-Third-party imports needed:
-    pip install numpy==1.26.4
+Provides high-performance exact cosine-similarity search over L2-normalized vectors.
 """
 
 import json

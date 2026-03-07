@@ -1,14 +1,8 @@
 """
 app/cache.py
-─────────────────────────────────────────────────────────────────────────────
-Hand-written semantic cache — LRU eviction + TTL sweep + cluster filtering.
 
-No Redis. No memcached. Pure Python + asyncio + OrderedDict.
-See DESIGN.md §8 for full design rationale.
-
-Third-party imports needed:
-    pip install numpy==1.26.4
-(asyncio and collections are stdlib)
+Thread-safe semantic cache featuring LRU eviction, TTL background sweeps,
+and cluster-filtered lookups.
 """
 
 import asyncio
