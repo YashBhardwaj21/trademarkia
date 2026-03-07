@@ -1,0 +1,9 @@
+# data/.gitkeep
+# data/ is excluded from git (see .gitignore) because it contains large binary
+# files (embeddings.npy ~23 MB, fcm_memberships.npy, etc.).
+# This .gitkeep ensures the directory structure is tracked so the repo clones
+# correctly. Regenerate data/ by running scripts/ in order:
+#
+#   1. python scripts/preprocess.py          → data/clean_docs.json
+#   2. python scripts/embed_and_index.py     → data/embeddings.npy, data/metadata.npy
+#   3. python scripts/cluster.py             → data/fcm_*.npy, data/umap_model.pkl

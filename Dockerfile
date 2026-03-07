@@ -1,32 +1,42 @@
-FROM python:3.11-slim
+# 1. Base Image
+FROM python:3.13-slim AS builder
 
-LABEL maintainer="semantic-search" \
-      description="20 Newsgroups Semantic Search — FastAPI service"
+# 2. Prevent Python from writing .pyc files & enable unbuffered logging
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
-# Create non-root user — principle of least privilege
-RUN useradd -m -u 1000 appuser
+# 3. Install build dependencies (required for numpy/umap compilation if missing wheels)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential \
+      && rm -rf /var/lib/apt/lists/*
 
-# ── Install dependencies ────────────────────────────────────────────────────────
-# Copy requirements first to maximise Docker layer cache reuse.
-# If requirements.txt hasn't changed, this layer is reused even when source changes.
+# 4. Install Python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip \
- && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
-# ── Copy application source ─────────────────────────────────────────────────────
-# DO NOT copy data/ here — data/ is mounted as a volume at runtime (see docker-compose.yml).
-# COPYing data/ would:
-#   1. Bloat the image by ~50 MB (embeddings.npy alone is ~23 MB)
-#   2. Be immediately overwritten by the volume mount anyway
-# Populate data/ by running scripts/ BEFORE starting the container.
-COPY app/ ./app/
+# 5. Production Image
+FROM python:3.13-slim
 
-# ── Runtime ─────────────────────────────────────────────────────────────────────
-USER appuser
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+# Point to the mounted data volume
+ENV DATA_DIR=/app/data
+
+WORKDIR /app
+
+# Copy site-packages from builder
+COPY --from=builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
+
+# Copy application source code
+COPY ./app ./app
+# Copy clustering config/scripts if needed for inference
+COPY ./scripts ./scripts
+
+# Expose FastAPI port
 EXPOSE 8000
 
-# Single worker — sentence-transformer model is not fork-safe with multiple workers.
-# Scale horizontally (multiple containers) rather than vertically (multiple workers).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+# Run Uvicorn worker
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

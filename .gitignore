@@ -13,6 +13,8 @@ data/mini/*.pkl
 # clean_docs.json is ~23 MB — regenerate with: python scripts/preprocess.py
 data/full/clean_docs.json
 data/mini/clean_docs.json
+data/full/metadata.json
+data/mini/metadata.json
 
 # Python bytecode
 __pycache__/
