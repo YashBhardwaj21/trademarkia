@@ -1,23 +1,21 @@
 # ── Core ML ───────────────────────────────────────────────────────────────────
 sentence-transformers==2.7.0      # embedding model (all-MiniLM-L6-v2)
-umap-learn==0.5.6                 # dimensionality reduction before FCM
+umap-learn>=0.5.7                 # dimensionality reduction before FCM (>=0.5.7 for scikit-learn 1.6+ compat)
 numpy>=2.0,<2.3                   # ALL numerical computation — 2.x required for Python 3.13+
 joblib==1.4.2                     # saving/loading UMAP model
 
 # ── API & Serving ──────────────────────────────────────────────────────────────
-fastapi==0.111.0
-uvicorn[standard]==0.29.0
-pydantic==2.7.1
+fastapi>=0.115.0                  # >=0.115.0 for Python 3.13 wheel support
+uvicorn[standard]>=0.30.0         # updated along with fastapi
+pydantic>=2.9.2                   # >=2.9.2 provides pydantic-core wheels for Python 3.13
 
 # ── Data & Analysis ────────────────────────────────────────────────────────────
-scikit-learn==1.4.2               # ONLY for: dataset loader + TF-IDF analysis in notebooks
-pandas==2.2.2
-matplotlib==3.9.0
-seaborn==0.13.2
+scikit-learn>=1.6.0               # REQUIRED for umap-learn. >=1.6.0 required for Python 3.13 wheels
+pandas>=2.2.3                     # >=2.2.3 required for Python 3.13 wheels
 tqdm==4.66.4
 
 # ── Testing ────────────────────────────────────────────────────────────────────
-httpx==0.27.0                     # async test client for FastAPI
+httpx>=0.27.2                     # async test client for FastAPI. >=0.27.2 for Python 3.13 compat
 pytest==8.2.1
 pytest-asyncio==0.23.7
 

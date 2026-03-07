@@ -68,6 +68,9 @@ class FlatVectorIndex:
             self._embeddings.shape[1],
         )
 
+    def __len__(self) -> int:
+        return self._embeddings.shape[0]
+
     # ── Query ─────────────────────────────────────────────────────────────
 
     def query(

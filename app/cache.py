@@ -76,14 +76,15 @@ class SemanticCache:
 
     async def get(
         self,
+        query_text:  str,
         query_vec:   np.ndarray,
         memberships: np.ndarray,
     ) -> CacheEntry | None:
         """
         Cluster-filtered semantic lookup.
 
+        0. O(1) Exact string match first (bypasses clustering entirely).
         1. Identify top-2 candidate clusters by membership score
-           (handles boundary queries that belong to multiple clusters)
         2. Collect candidate entry keys from _cluster_index
         3. For each candidate: check TTL, then compute cosine similarity
            cosine_sim = np.dot(query_vec, entry.embedding)  (both L2-normed)
@@ -91,6 +92,14 @@ class SemanticCache:
         """
         async with self._lock:
             now = time.time()
+
+            # 0. Fast-path: Exact structural match
+            entry = self._store.get(query_text)
+            if entry is not None and (now - entry.timestamp <= self._ttl):
+                self._store.move_to_end(query_text)
+                entry.hit_count += 1
+                self._hit_count += 1
+                return entry
 
             # Top-2 clusters by membership (boundary queries may straddle two)
             top_cluster_indices = np.argsort(memberships)[-2:]

@@ -29,28 +29,10 @@ class ClusteringModule:
     — effectively cosine similarity — which runs in < 1 ms.
     """
 
-    def __init__(self, data_dir: str | Path) -> None:
-        data_dir = Path(data_dir)
-
-        centroids_path = data_dir / "fcm_centroids_384.npy"
-        config_path    = data_dir / "fcm_config.json"
-
-        if not centroids_path.exists():
-            raise FileNotFoundError(f"fcm_centroids_384.npy not found in {data_dir}")
-        if not config_path.exists():
-            raise FileNotFoundError(f"fcm_config.json not found in {data_dir}")
-
-        self._centroids: np.ndarray = np.load(str(centroids_path))  # (K, 384)
-
-        with config_path.open() as f:
-            cfg = json.load(f)
-
-        self.K: int   = int(cfg["K"])
-        self.m: float = float(cfg["m"])
-
-        assert self._centroids.shape[0] == self.K, (
-            f"Centroid count {self._centroids.shape[0]} != K={self.K}"
-        )
+    def __init__(self, centroids: np.ndarray, m: float = 2.0) -> None:
+        self._centroids = centroids.astype(np.float32)
+        self.K = self._centroids.shape[0]
+        self.m = m
 
         log.info(
             "ClusteringModule loaded: K=%d  centroids shape=%s",

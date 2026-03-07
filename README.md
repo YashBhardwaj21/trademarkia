@@ -44,8 +44,14 @@ Each script logs its progress and final artefact paths to stdout.
 
 ### 3. Start the API
 
+```powershell
+# Windows (PowerShell)
+$env:DATA_DIR="data/full"; python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port 8000
+# Linux / macOS
+DATA_DIR="data/full" uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 The service is live at **http://localhost:8000**. Interactive docs: **http://localhost:8000/docs**
@@ -149,15 +155,15 @@ trademarkia/
 │   ├── embed_and_index.py  # embedding + index build
 │   └── cluster.py       # UMAP + FCM training
 ├── notebooks/
-│   ├── cluster_analysis.ipynb   # cluster quality analysis
-│   └── threshold_study.ipynb    # θ threshold exploration
-├── data/                # gitignored; regenerate via scripts/
-├── DESIGN.md            # engineering rationale for all major decisions
+│   ├── cluster_analysis.md      # cluster quality analysis
+│   └── threshold_study.md       # θ threshold exploration
+├── data/                        # gitignored; regenerate via scripts/
+├── DESIGN.md                    # engineering rationale for all major decisions
 ├── Dockerfile
 ├── docker-compose.yml
 ├── requirements.txt
-├── setup_venv.sh        # Linux/macOS
-└── setup_venv.ps1       # Windows PowerShell
+├── setup_venv.sh                # Linux/macOS
+└── setup_venv.ps1               # Windows PowerShell
 ```
 
 ## Environment Variables
