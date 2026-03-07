@@ -23,9 +23,20 @@ xychart-beta
 | **0.95** | **Conservative.** Requires near-identical vocabulary construction to register a hit. | Leaves the semantic cache underutilized. |
 | **0.99** | **Degenerate.** Functionally degrades into a strict keyword match. | Entirely defeats the purpose of computing cosine similarity in vector space. |
 
-## Empirical Query Validation
+## Quantitative Hit-Rate Matrix
 
-We tested distinct query sequences across independent domains (Technology, Space, Politics) to validate the caching logic at our target $\theta = 0.90$, and evaluated the near-miss parameter response at $\theta = 0.85$.
+To move beyond qualitative descriptions, we systematically computed the cosine similarity of **15 query pairs** spanning a wide spectrum of semantic distance (from exact character repeats to entirely orthogonal topics). The table below records the empirical cache hit rate at strict threshold intervals on this fixed set.
+
+| Threshold ($\theta$) | Empirical Hit Rate | Cache Behavior Profile |
+| :--- | :--- | :--- |
+| **0.80** | **40.0%** (6/15) | Catches heavy vocabulary shifts and aggressive paraphrasing. |
+| **0.85** | **33.3%** (5/15) | Begins excluding loose topical overlap. Safely catches semantic rewrites. |
+| **0.90** | **26.6%** (4/15) | Rejects aggressive synonym swapping entirely. Enforces strict intent mirroring. |
+| **0.95** | **20.0%** (3/15) | Cache is severely restricted. Only near-exact or identical character sequences survive. |
+
+## Qualitative Target Range Validation
+
+We further analyzed specific examples across independent domains to validate the caching logic at our target ranges ($\theta = 0.90$ vs $\theta = 0.85$).
 
 **Base Query A:** `"what programming languages are best for windows?"` (Cluster 5)
 

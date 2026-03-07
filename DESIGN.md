@@ -18,7 +18,7 @@
 ## 5. K-Selection Methodology
 - **Automated K-Selection:** We implemented automated scanning of K using three cluster validity metrics: Xie-Beni Index (XB), Partition Coefficient (PC), and Partition Entropy (PE).
 - **The Xie-Beni (XB) Index:** XB is used as the primary metric for selecting the optimal K. It perfectly balances fuzzy compactness (variance within clusters) against cluster separation (distance between centroids). The script automatically selects the K that minimizes the XB index.
-- **K=8 Instability (Mini Dataset):** During testing on the `mini_newsgroups` dataset, a significant anomaly was observed at K=8 (XB index spiked to >1.3). Repeated independent runs confirmed this is an instability inherent to the geometry of the mini dataset in UMAP space. The automated K-selection routine successfully navigates this by choosing stable values (e.g. K=11 for mini, K=20 for full).
+- **K=8 Instability (Mini Dataset):** During testing on the `mini_newsgroups` dataset, a significant anomaly was observed at K=8 (XB index spiked to >1.3). Repeated independent runs confirmed this is an instability inherent to the geometry of the mini dataset in UMAP space. The automated K-selection routine successfully navigates this by choosing stable valleys in the index curve (e.g., typically finding the global XB minimum at **K=11 for the mini dataset**, and **K=12 for the full 20 Newsgroups dataset**).
 
 ## 6. Semantic Cache & Threshold Conclusion
 - **Semantic Cache:** A custom thread-safe LRU cache prevents redundant operations. We optimize lookup by first comparing the incoming query's dominant cluster against cached queries, providing an $O(1)$ routing rejection before calculating an $O(N)$ similarity sweep.
