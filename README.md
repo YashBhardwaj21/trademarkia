@@ -31,13 +31,13 @@ source .venv/bin/activate
 
 ```bash
 # Step 1 — clean and deduplicate the corpus (~2 min)
-python scripts/preprocess.py
+python scripts/preprocess.py --data_dir data/full
 
 # Step 2 — embed with all-MiniLM-L6-v2 and build flat vector index (~3-5 min on CPU)
-python scripts/embed_and_index.py
+python scripts/embed_and_index.py --data_dir data/full
 
 # Step 3 — UMAP reduction + Fuzzy C-Means training (~10-15 min on CPU)
-python scripts/cluster.py
+python scripts/cluster.py --data_dir data/full
 ```
 
 Each script logs its progress and final artefact paths to stdout.
@@ -97,7 +97,7 @@ curl -X POST http://localhost:8000/query \
   "matched_query": null,
   "similarity_score": null,
   "result": [
-    {"doc_id": "doc_04821", "score": 0.913, "text_snippet": "...", "category": "sci.crypt"}
+    {"doc_id": "doc_04821", "score": 0.913, "text_snippet": "...", "category": "comp.os.ms-windows.misc"}
   ],
   "dominant_cluster": 7
 }
@@ -150,11 +150,17 @@ Populate `data/` first (see step 2 above), then:
 
 ```bash
 # Build and start
+# First build downloads ML dependencies (~5-8 min)
 docker compose up --build
 
 # Or run standalone
 docker build -t semantic-search .
+
+# Linux / macOS
 docker run -p 8000:8000 -v $(pwd)/data:/app/data semantic-search
+
+# Windows (PowerShell)
+docker run -p 8000:8000 -v ${PWD}/data:/app/data semantic-search
 ```
 
 ---
